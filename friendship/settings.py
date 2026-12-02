@@ -33,6 +33,8 @@ ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS').split(',') if os.getenv('ALLOWED_HOST
 
 CHAT_SOCKET_LISTEN_URL = os.getenv('CHAT_SOCKET_LISTEN_URL')
 
+SCHEDULE_UPLOAD_ROOT = BASE_DIR / "uploads"
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -42,11 +44,19 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    # Third-party apps
     'tinymce',
-    'content'
+    'rest_framework',
+
+    # Friendship apps
+    'api',
+    'content',
+    'schedule',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -56,6 +66,33 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "whitenoise.middleware.WhiteNoiseMiddleware",
 ]
+
+CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
+
+EZSTREAM_SCHEDULER_DIR = os.path.join(SCHEDULE_UPLOAD_ROOT, "scheduler")
+EZSTREAM_HOST = "localhost"
+EZSTREAM_PORT = 8001
+EZSTREAM_PASSWORD = os.getenv("EZSTREAM_PASSWORD")
+EZSTREAM_MOUNTPOINT = "/scheduler"
+EZSTREAM_FORMAT = "MP3"
+
+REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': [
+        'djangorestframework_camel_case.render.CamelCaseJSONRenderer',
+        'djangorestframework_camel_case.render.CamelCaseBrowsableAPIRenderer',
+    ],
+    'DEFAULT_PARSER_CLASSES': [
+        'djangorestframework_camel_case.parser.CamelCaseJSONParser',
+        'rest_framework.parsers.FormParser',
+        'rest_framework.parsers.MultiPartParser'
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "200/hour",
+        "user": "3000/hour",
+    }
+}
 
 ROOT_URLCONF = 'friendship.urls'
 
