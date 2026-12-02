@@ -22,7 +22,7 @@ cd friendshipradio.rodeo
 # Setup virtual environment and install dependencies
 python3 -m venv .venv
 source .venv/bin/activate # or on Windows: .venv/Scripts/activate
-python3 managae.py install -r reqiurements.txt
+pip install -r reqiurements.txt
 
 # Migrate db and create superuser
 python3 manage.py migrate
