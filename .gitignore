@@ -4,6 +4,7 @@
 *__pycache__/
 .env
 **/node_modules
+staticfiles/
 
 # Preserve the uploads folder, but ignore all files in it except for the scheduler subfolder and its contents
 uploads/*
