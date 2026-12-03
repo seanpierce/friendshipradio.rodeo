@@ -1,5 +1,5 @@
 // Constants
-const PRIMARY_URL = 'https://friendship.introtorhythm.com/friendship';
+const PRIMARY_URL = 'https://friendshipradio.rodeo/listen';
 const BACKUP_URL = 'https://introtorhythm.com/listen';
 
 // === SIDEBAR TOGGLE ===
