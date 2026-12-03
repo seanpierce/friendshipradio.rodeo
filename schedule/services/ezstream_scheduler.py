@@ -199,6 +199,32 @@ def start_scheduler_ezstream():
     ).start()
 
 
+def scheduler_is_already_playing(audio_path: str) -> bool:
+    """
+    Returns True when the scheduler ezstream process is currently running
+    and is already streaming the requested audio file.
+    """
+
+    if not PID_PATH.exists() or not CONFIG_PATH.exists():
+        return False
+
+    try:
+        pid = int(PID_PATH.read_text().strip())
+    except ValueError:
+        return False
+
+    if not pid_matches_scheduler_process(pid):
+        return False
+
+    try:
+        tree = ET.parse(CONFIG_PATH)
+        configured_audio_path = tree.findtext("./intakes/intake/filename")
+    except (ET.ParseError, OSError):
+        return False
+
+    return configured_audio_path == audio_path
+
+
 def run_pre_recorded_show_scheduler():
     """
     Executes the pre-recorded show scheduling workflow.
@@ -244,6 +270,15 @@ def run_pre_recorded_show_scheduler():
         }
     
     file_name = os.path.basename(show.pre_recorded_show.name)
+
+    if scheduler_is_already_playing(audio_path):
+        return {
+            "started": False,
+            "already_playing": True,
+            "show_id": show.id,
+            "audio": os.path.basename(show.pre_recorded_show.name),
+            "message": f"Show '{show}' is already playing.",
+        }
 
     stop_existing_scheduler_ezstream()
 
