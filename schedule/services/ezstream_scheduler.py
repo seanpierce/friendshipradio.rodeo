@@ -21,6 +21,7 @@ from datetime import timedelta
 import os
 import signal
 import subprocess
+import threading
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -64,7 +65,7 @@ def build_ezstream_config(audio_path: str):
     scheduler-specific ezstream process.
 
     Args:
-        audio_path: Relative filename of the audio file to stream.
+        audio_path: Absolute file path of the audio file to stream.
     """
 
     SCHEDULER_DIR.mkdir(parents=True, exist_ok=True)
@@ -74,6 +75,7 @@ def build_ezstream_config(audio_path: str):
     servers = ET.SubElement(ezstream, "servers")
     server = ET.SubElement(servers, "server")
     ET.SubElement(server, "hostname").text = settings.EZSTREAM_HOST
+    ET.SubElement(server, "user").text = "source"
     ET.SubElement(server, "port").text = str(settings.EZSTREAM_PORT)
     ET.SubElement(server, "password").text = settings.EZSTREAM_PASSWORD
 
@@ -90,6 +92,7 @@ def build_ezstream_config(audio_path: str):
 
     tree = ET.ElementTree(ezstream)
     tree.write(CONFIG_PATH, encoding="utf-8", xml_declaration=True)
+    CONFIG_PATH.chmod(0o600)
 
 
 def pid_matches_scheduler_process(pid: int) -> bool:
@@ -164,24 +167,36 @@ def start_scheduler_ezstream():
     """
     Launches a new ezstream process using the generated scheduler configuration.
 
-    The process is started in its own session so it continues running after the Django request has completed. 
-    Standard output and error are written to a dedicated log file for troubleshooting.
+    The process is started in its own session so it continues running after
+    the Django request has completed. Standard output and error are written
+    to a dedicated log file for troubleshooting.
 
-    The process ID is persisted to disk so that future scheduler executions can safely 
-    locate and terminate this specific ezstream instance if another scheduled show is set to start before the current one finishes.
+    A background daemon thread waits on the child process so it is properly
+    reaped when it exits and does not remain as a zombie process.
+
+    The process ID is persisted to disk so that future scheduler executions
+    can safely locate and terminate this specific ezstream instance if another
+    scheduled show is set to start before the current one finishes.
     """
 
     log_path = SCHEDULER_DIR / "scheduler-ezstream.log"
 
-    process = subprocess.Popen(
-        ["ezstream", "-c", str(CONFIG_PATH)],
-        cwd=str(SCHEDULER_DIR),
-        stdout=open(log_path, "ab"),
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
+    with open(log_path, "ab") as log_file:
+        process = subprocess.Popen(
+            ["ezstream", "-c", str(CONFIG_PATH)],
+            cwd=str(SCHEDULER_DIR),
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
 
     PID_PATH.write_text(str(process.pid))
+    PID_PATH.chmod(0o600)
+
+    threading.Thread(
+        target=process.wait,
+        daemon=True,
+    ).start()
 
 
 def run_pre_recorded_show_scheduler():
@@ -222,7 +237,7 @@ def run_pre_recorded_show_scheduler():
 
     audio_path = show.pre_recorded_show.path
 
-    if not Path(audio_path).exists():
+    if not Path(audio_path).is_file():
         return {
             "started": False,
             "message": f"Audio file does not exist: {audio_path}",
@@ -233,7 +248,7 @@ def run_pre_recorded_show_scheduler():
     stop_existing_scheduler_ezstream()
 
     CONFIG_PATH.unlink(missing_ok=True)
-    build_ezstream_config(file_name)
+    build_ezstream_config(audio_path)
     start_scheduler_ezstream()
 
     return {
