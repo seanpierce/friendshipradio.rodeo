@@ -307,12 +307,9 @@ def cleanup_old_pre_recorded_shows():
     cutoff = timezone.localtime() - timedelta(days=7)
 
     old_shows = Show.objects.filter(
-        active=True,
-        pre_recorded_show__isnull=False,
-        start_date_time__lt=cutoff,
-    ).exclude(
-        pre_recorded_show=""
-    )
+        pre_recorded_show__isnull=False, 
+        start_date_time__lt=cutoff
+    ).exclude(pre_recorded_show="")
 
     deleted = []
 
@@ -330,5 +327,5 @@ def cleanup_old_pre_recorded_shows():
 
     return {
         "deleted_count": len(deleted),
-        "deleted": deleted,
+        "deleted": deleted
     }
