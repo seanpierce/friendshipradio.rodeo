@@ -19,3 +19,4 @@ sqlparse==0.5.5
 uvicorn==0.52.1
 whitenoise==6.12.0
 wsproto==1.3.2
+django-background-streams @ git+https://github.com/seanpierce/django-background-streams.git@v0.1.2

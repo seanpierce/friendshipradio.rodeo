@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     # Third-party apps
     'tinymce',
     'rest_framework',
+    'background_streams.apps.BackgroundStreamsConfig',
 
     # Friendship apps
     'api',
@@ -71,12 +72,19 @@ CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
 CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
 INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
 
-EZSTREAM_SCHEDULER_DIR = os.path.join(SCHEDULE_UPLOAD_ROOT, "scheduler")
+# Ezstream configuration
 EZSTREAM_HOST = os.getenv("EZSTREAM_HOST", "localhost")
 EZSTREAM_PORT = os.getenv("EZSTREAM_PORT", "8001")
 EZSTREAM_PASSWORD = os.getenv("EZSTREAM_PASSWORD", "hackme")
+
+# Scheduled broadcasts
+EZSTREAM_SCHEDULER_DIR = os.path.join(SCHEDULE_UPLOAD_ROOT, "scheduler")
 EZSTREAM_MOUNTPOINT = "/scheduler"
 EZSTREAM_FORMAT = "MP3"
+
+# Background streams
+BACKGROUND_STREAM_ROOT = BASE_DIR / "uploads" / "background_streams"
+BACKGROUND_MOUNTPOINT = "/ezstream"
 
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
